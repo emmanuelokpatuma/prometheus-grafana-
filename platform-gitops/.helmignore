@@ -1,0 +1,4 @@
+# Helm ignore file
+.git/
+*.swp
+.DS_Store

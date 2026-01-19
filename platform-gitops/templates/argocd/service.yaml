@@ -1,0 +1,17 @@
+{{- if .Values.argoCd.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: argocd-server
+  namespace: {{ include "platform-gitops.namespace" .Values.argoCd.namespace }}
+  labels:
+    app.kubernetes.io/name: argocd-server
+spec:
+  type: {{ .Values.argoCd.server.service.type }}
+  selector:
+    app.kubernetes.io/name: argocd-server
+  ports:
+    - name: http
+      port: {{ .Values.argoCd.server.service.port }}
+      targetPort: http
+{{- end }}

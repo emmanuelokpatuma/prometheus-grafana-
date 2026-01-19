@@ -1,0 +1,91 @@
+{{- if .Values.argoCd.enabled }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: argocd
+  namespace: {{ include "platform-gitops.namespace" .Values.argoCd.namespace }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: argocd-server
+  namespace: {{ include "platform-gitops.namespace" .Values.argoCd.namespace }}
+  labels:
+    app.kubernetes.io/name: argocd-server
+spec:
+  replicas: {{ .Values.argoCd.server.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: argocd-server
+    spec:
+      serviceAccountName: argocd
+      containers:
+        - name: server
+          image: {{ .Values.argoCd.server.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          args: ["argocd-server", "--insecure"]
+          ports:
+            - containerPort: 8080
+              name: http
+            - containerPort: 8083
+              name: metrics
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: argocd-repo-server
+  namespace: {{ include "platform-gitops.namespace" .Values.argoCd.namespace }}
+  labels:
+    app.kubernetes.io/name: argocd-repo-server
+spec:
+  replicas: {{ .Values.argoCd.repoServer.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-repo-server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: argocd-repo-server
+    spec:
+      serviceAccountName: argocd
+      containers:
+        - name: repo-server
+          image: {{ .Values.argoCd.repoServer.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          args: ["argocd-repo-server"]
+          ports:
+            - containerPort: 8081
+              name: repo-server
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: argocd-application-controller
+  namespace: {{ include "platform-gitops.namespace" .Values.argoCd.namespace }}
+  labels:
+    app.kubernetes.io/name: argocd-application-controller
+spec:
+  replicas: {{ .Values.argoCd.controller.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-application-controller
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: argocd-application-controller
+    spec:
+      serviceAccountName: argocd
+      containers:
+        - name: controller
+          image: {{ .Values.argoCd.controller.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          args: ["argocd-application-controller"]
+          ports:
+            - containerPort: 8082
+              name: controller
+{{- end }}

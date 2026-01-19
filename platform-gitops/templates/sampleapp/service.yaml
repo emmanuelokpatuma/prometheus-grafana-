@@ -1,0 +1,17 @@
+{{- if .Values.sampleApp.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: sampleapp
+  namespace: {{ include "platform-gitops.namespace" .Values.sampleApp.namespace }}
+  labels:
+    app.kubernetes.io/name: sampleapp
+spec:
+  type: {{ .Values.sampleApp.service.type }}
+  selector:
+    app.kubernetes.io/name: sampleapp
+  ports:
+    - name: http
+      port: {{ .Values.sampleApp.service.port }}
+      targetPort: http
+{{- end }}
