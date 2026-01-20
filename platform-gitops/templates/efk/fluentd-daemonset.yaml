@@ -1,0 +1,67 @@
+{{- if .Values.efk.enabled }}
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: fluentd
+  namespace: {{ include "platform-gitops.namespace" .Values.efk.namespace }}
+  labels:
+    app: fluentd
+spec:
+  selector:
+    matchLabels:
+      app: fluentd
+  template:
+    metadata:
+      labels:
+        app: fluentd
+    spec:
+      serviceAccountName: default
+      tolerations:
+        - key: node-role.kubernetes.io/master
+          effect: NoSchedule
+          operator: Exists
+      containers:
+        - name: fluent-bit
+          image: {{ .Values.efk.fluentd.image }}
+          resources:
+            {{- toYaml .Values.efk.fluentd.resources | nindent 12 }}
+          volumeMounts:
+            - name: varlog
+              mountPath: /var/log
+            - name: containers
+              mountPath: /var/lib/docker/containers
+              readOnly: true
+            - name: config
+              mountPath: /fluent-bit/etc
+            {{- if .Values.efk.fluentd.useSystemd }}
+            - name: journal
+              mountPath: /var/log/journal
+              readOnly: true
+            - name: runjournal
+              mountPath: /run/log/journal
+              readOnly: true
+            {{- end }}
+          ports:
+            - containerPort: 2020
+              name: metrics
+          securityContext:
+            runAsUser: 0
+      volumes:
+        - name: varlog
+          hostPath:
+            path: /var/log
+        - name: containers
+          hostPath:
+            path: /var/lib/docker/containers
+        - name: config
+          configMap:
+            name: fluentd-config
+        {{- if .Values.efk.fluentd.useSystemd }}
+        - name: journal
+          hostPath:
+            path: /var/log/journal
+        - name: runjournal
+          hostPath:
+            path: /run/log/journal
+        {{- end }}
+{{- end }}

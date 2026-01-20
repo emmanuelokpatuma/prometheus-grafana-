@@ -1,0 +1,44 @@
+{{- if .Values.efk.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kibana
+  namespace: {{ include "platform-gitops.namespace" .Values.efk.namespace }}
+  labels:
+    app: kibana
+spec:
+  replicas: {{ .Values.efk.kibana.replicas }}
+  selector:
+    matchLabels:
+      app: kibana
+  template:
+    metadata:
+      labels:
+        app: kibana
+    spec:
+      containers:
+        - name: kibana
+          image: {{ .Values.efk.kibana.image }}
+          env:
+            - name: ELASTICSEARCH_HOSTS
+              value: "http://{{ .Values.efk.fluentd.elasticsearch.host }}:{{ .Values.efk.fluentd.elasticsearch.port }}"
+          ports:
+            - containerPort: 5601
+              name: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kibana
+  namespace: {{ include "platform-gitops.namespace" .Values.efk.namespace }}
+  labels:
+    app: kibana
+spec:
+  type: {{ .Values.efk.kibana.service.type }}
+  selector:
+    app: kibana
+  ports:
+    - name: http
+      port: {{ .Values.efk.kibana.service.port }}
+      targetPort: http
+{{- end }}

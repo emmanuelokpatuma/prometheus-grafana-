@@ -1,0 +1,8 @@
+{{- if and .Values.efk.enabled (.Values.efk.createNamespace | default true) }}
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ include "platform-gitops.namespace" .Values.efk.namespace }}
+  labels:
+    app.kubernetes.io/name: logging
+{{- end }}

@@ -1,0 +1,65 @@
+{{- if .Values.efk.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: elasticsearch
+  namespace: {{ include "platform-gitops.namespace" .Values.efk.namespace }}
+  labels:
+    app: elasticsearch
+spec:
+  serviceName: elasticsearch
+  replicas: {{ .Values.efk.elasticsearch.replicas }}
+  selector:
+    matchLabels:
+      app: elasticsearch
+  template:
+    metadata:
+      labels:
+        app: elasticsearch
+    spec:
+      containers:
+        - name: es
+          image: {{ .Values.efk.elasticsearch.image }}
+          env:
+            - name: ES_JAVA_OPTS
+              value: "-Xms{{ .Values.efk.elasticsearch.heap }} -Xmx{{ .Values.efk.elasticsearch.heap }}"
+            {{- range .Values.efk.elasticsearch.extraEnv }}
+            - name: {{ .name }}
+              value: {{ .value | quote }}
+            {{- end }}
+          ports:
+            - containerPort: 9200
+              name: http
+            - containerPort: 9300
+              name: transport
+          volumeMounts:
+            - name: data
+              mountPath: /usr/share/elasticsearch/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: elasticsearch
+  namespace: {{ include "platform-gitops.namespace" .Values.efk.namespace }}
+  labels:
+    app: elasticsearch
+spec:
+  type: {{ .Values.efk.elasticsearch.service.type }}
+  selector:
+    app: elasticsearch
+  ports:
+    - name: http
+      port: {{ .Values.efk.elasticsearch.service.port }}
+      targetPort: http
+    - name: transport
+      port: 9300
+      targetPort: transport
+{{- end }}

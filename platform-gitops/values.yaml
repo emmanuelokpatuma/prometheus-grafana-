@@ -78,3 +78,40 @@ sampleApp:
   service:
     type: ClusterIP
     port: 80
+
+efk:
+  enabled: true
+  namespace: logging
+  createNamespace: true
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:7.17.0
+    replicas: 1
+    heap: 512m
+    service:
+      type: ClusterIP
+      port: 9200
+    extraEnv:
+      - name: discovery.type
+        value: single-node
+      - name: xpack.security.enabled
+        value: "false"
+  kibana:
+    image: docker.elastic.co/kibana/kibana:7.17.0
+    replicas: 1
+    service:
+      type: NodePort
+      port: 5601
+  fluentd:
+    image: fluent/fluent-bit:2.1.10
+    resources:
+      limits:
+        cpu: 200m
+        memory: 256Mi
+      requests:
+        cpu: 100m
+        memory: 128Mi
+    useSystemd: false
+    elasticsearch:
+      host: elasticsearch.logging.svc.cluster.local
+      port: 9200
+      indexPrefix: kubernetes

@@ -1,0 +1,62 @@
+{{- if .Values.efk.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fluentd-config
+  namespace: {{ include "platform-gitops.namespace" .Values.efk.namespace }}
+  labels:
+    app: fluentd
+data:
+  fluent-bit.conf: |
+    [SERVICE]
+      Daemon Off
+      Flush 5
+      Log_Level info
+      Parsers_File parsers.conf
+
+    [INPUT]
+      Name tail
+      Path /var/log/containers/*.log
+      Tag kube.*
+      Read_from_Head On
+      Parser docker
+      Mem_Buf_Limit 5MB
+      Skip_Long_Lines On
+
+    [INPUT]
+      Name tail
+      Path /var/log/syslog
+      Tag host.syslog
+      Read_from_Head On
+      Parser syslog-rfc3164
+      Mem_Buf_Limit 5MB
+
+    {{- if .Values.efk.fluentd.useSystemd }}
+    [INPUT]
+      Name systemd
+      Tag host.journal
+      Path /var/log/journal
+      Read_from_Tail On
+    {{- end }}
+
+    [FILTER]
+      Name kubernetes
+      Match kube.*
+      Kube_URL https://kubernetes.default.svc:443
+      Kube_CA_File /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+      Kube_Token_File /var/run/secrets/kubernetes.io/serviceaccount/token
+      Merge_Log On
+      Keep_Log Off
+
+    [OUTPUT]
+      Name es
+      Match *
+      Host {{ .Values.efk.fluentd.elasticsearch.host }}
+      Port {{ .Values.efk.fluentd.elasticsearch.port }}
+      HTTP_User elastic
+      HTTP_Passwd changeme
+      Index {{ .Values.efk.fluentd.elasticsearch.indexPrefix }}
+      Generate_ID On
+      Retry_Limit False
+
+{{- end }}
